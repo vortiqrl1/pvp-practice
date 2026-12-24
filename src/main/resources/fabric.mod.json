@@ -1,0 +1,13 @@
+{
+	"schemaVersion": 1,
+	"id": "pvppractice",
+	"version": "${version}",
+	"name": "PvP Practice",
+	"description": "Single-player PvP training lobby with bots.",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["dev.vortiq.pvp.PvpMod"],
+		"client": ["dev.vortiq.pvp.client.PvpClient"]
+	},
+	"depends": { "fabricloader": ">=0.20.1", "minecraft": "~26.4", "java": ">=25", "fabric-api": "*" }
+}
