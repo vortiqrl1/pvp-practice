@@ -40,3 +40,20 @@ loom {
 		}
 	}
 }
+
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "pvppractice-test"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}
+loom {
+	runs {
+		configureEach {
+			if (name == "clientGameTest") vmArg "-Dfabric.client.gametest.disableNetworkSynchronizer=true"
+		}
+	}
+}

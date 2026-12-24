@@ -1,1 +1,1 @@
-InputConstants KeyMapping$Category BuiltInRegistries ClientTickEvents KeyMappingHelper ServerLivingEntityEvents SwingAnimation PiglinBrute AbstractPiglin CommandSourceStack
+ClientGameTestContext TestSingleplayerContext TestWorldSave TestWorldBuilder TestServerContext TestInput MultiPlayerGameMode

@@ -46,6 +46,15 @@ jobs:
           (cd run && zip -qr "../out/PVP PRACTICE WORLD.zip" "PVP PRACTICE WORLD")
           (cd datapack/pvp_practice && zip -qr ../../out/pvp-practice-datapack.zip .)
           git archive -o out/pvp-practice-source.zip HEAD
+      - name: open that world in singleplayer on a real client
+        env:
+          PVP_WORLD: ${{ github.workspace }}/run/PVP PRACTICE WORLD
+          PVP_OUT: ${{ github.workspace }}/out/client
+        run: |
+          set -o pipefail
+          mkdir -p out/client
+          sudo apt-get update -q && sudo apt-get install -yq xvfb mesa-vulkan-drivers libgl1-mesa-dri
+          timeout 900 xvfb-run -a ./gradlew runClientGameTest --no-daemon 2>&1 | tee out/client.log
       - name: probe API
         if: always()
         run: |
