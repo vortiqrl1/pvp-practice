@@ -61,12 +61,14 @@ setblock 841 67 -31 sea_lantern
 setblock 841 67 31 sea_lantern
 setblock 781 67 29 sea_lantern
 setblock 843 67 29 sea_lantern
-fill 819 65 -2 819 66 2 mossy_stone_bricks
+fill 819 65 3 819 66 6 mossy_stone_bricks
+fill 819 65 -6 819 66 -3 mossy_stone_bricks
 fill 819 65 10 819 66 12 mossy_stone_bricks
 fill 819 65 -12 819 66 -10 mossy_stone_bricks
 fill 819 65 20 819 66 22 mossy_stone_bricks
 fill 819 65 -22 819 66 -20 mossy_stone_bricks
-fill 805 65 -2 805 66 2 mossy_stone_bricks
+fill 805 65 3 805 66 6 mossy_stone_bricks
+fill 805 65 -6 805 66 -3 mossy_stone_bricks
 fill 805 65 10 805 66 12 mossy_stone_bricks
 fill 805 65 -12 805 66 -10 mossy_stone_bricks
 fill 805 65 20 805 66 22 mossy_stone_bricks

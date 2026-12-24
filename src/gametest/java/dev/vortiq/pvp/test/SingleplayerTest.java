@@ -15,7 +15,14 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.inventory.ContainerInput;
 
 /** Opens the shipped world in singleplayer and plays through it on a real client. */
@@ -33,9 +40,26 @@ public class SingleplayerTest implements FabricClientGameTest {
 			save = scratch.getWorldSave();
 		}
 		replace(save.getSaveDirectory(), Path.of(System.getenv("PVP_WORLD")));
+		try {
 		try (TestSingleplayerContext opened = save.open()) {
 			game = opened;
 			play();
+			features();
+		}
+		// Reopen the world to prove kits and statistics were saved to disk.
+		try (TestSingleplayerContext reopened = save.open()) {
+			game = reopened;
+			persistence();
+		}
+		// And once more with the mod switched off: the data pack on its own.
+		System.setProperty("pvppractice.off", "true");
+		replace(save.getSaveDirectory(), Path.of(System.getenv("PVP_WORLD")));
+		try (TestSingleplayerContext plain = save.open()) {
+			game = plain;
+			dataPackOnly();
+		} finally {
+			System.clearProperty("pvppractice.off");
+		}
 		} finally {
 			try {
 				Files.write(out.resolve("singleplayer.txt"), results);
@@ -102,6 +126,90 @@ public class SingleplayerTest implements FabricClientGameTest {
 		}
 	}
 
+	private void features() {
+		// Walk into the sword arch.
+		server(p -> { p.teleportTo(-7.5, 65, -17.5); return true; });
+		context.waitTicks(20);
+		check("walking through an arch opens match setup", menuOpen());
+		close();
+
+		// Right-click the kit editor station.
+		server(p -> { p.teleportTo(-13.5, 65, 6.5); return true; });
+		context.waitTicks(10);
+		context.runOnClient(client -> client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND,
+				new BlockHitResult(new Vec3(-13.5, 66, 8.5), Direction.UP, new BlockPos(-14, 65, 8), false)));
+		context.waitTicks(20);
+		check("kit editor station opens the editor", menuOpen());
+		close();
+
+		command("cpvp sword");
+		close();
+		command("cpvp kit");
+		click(29, 1); // empty third hotbar slot: item picker
+		click(0, 0);  // first item: netherite sword
+		close();
+		command("cpvp kit rename Tester");
+		check("item added in the kit editor", server(p -> holds(Game.profile(p).kit(Mode.SWORD).items[2], "netherite_sword")));
+
+		long wins = server(p -> Game.profile(p).get("wins"));
+		command("cpvp restart");
+		context.waitTicks(100);
+		check("custom kit is used in the match", server(p -> holds(p.getInventory().getItem(2), "netherite_sword")));
+		server(p -> {
+			var match = Game.match(p.getUUID());
+			if (match != null && match.bot != null) match.bot.entity.hurtServer(p.level(), p.damageSources().playerAttack(p), 1000);
+			return true;
+		});
+		context.waitTicks(30);
+		check("beating the bot records a win", server(p -> Game.match(p.getUUID()) == null && Game.profile(p).get("wins") == wins + 1));
+
+		long losses = server(p -> Game.profile(p).get("losses"));
+		command("cpvp restart");
+		context.waitTicks(100);
+		server(p -> p.hurtServer(p.level(), p.damageSources().genericKill(), 10000));
+		context.waitTicks(30);
+		check("dying records a loss and returns you to the lobby alive", server(p -> p.isAlive()
+				&& Game.match(p.getUUID()) == null && Game.profile(p).get("losses") == losses + 1 && Math.abs(p.getX() - 0.5) < 2));
+	}
+
+	private void persistence() {
+		context.waitTicks(100);
+		check("kit name, items and statistics survive reopening the world", server(p -> Game.profile(p).kit(Mode.SWORD).name.equals("Tester")
+				&& holds(Game.profile(p).kit(Mode.SWORD).items[2], "netherite_sword") && Game.profile(p).get("wins") >= 1));
+	}
+
+	private void dataPackOnly() {
+		context.waitTicks(200);
+		check("data pack alone: you get the menu book", server(p -> holds(p.getInventory().getItem(0), "written_book")));
+		command("trigger pvp set 12");
+		context.waitTicks(120);
+		check("data pack alone: sword match starts with a kit and a bot", server(p -> p.entityTags().contains("pvp.match")
+				&& holds(p.getInventory().getItem(0), "diamond_sword"))
+				&& data("if entity @e[tag=pvp.bot]"));
+		shot("datapack-fight");
+		game.getServer().runCommand("kill @e[tag=pvp.bot]");
+		context.waitTicks(30);
+		check("data pack alone: beating the bot counts a win", data("if score @a[limit=1] pvp.wins matches 1")
+				&& server(p -> !p.entityTags().contains("pvp.match")));
+		command("trigger pvp set 15");
+		context.waitTicks(100);
+		command("trigger pvp set 1");
+		check("data pack alone: return to lobby removes the bot", !data("if entity @e[tag=pvp.bot]")
+				&& server(p -> !p.entityTags().contains("pvp.match")));
+	}
+
+	/** Runs an execute condition and reports whether it held. */
+	private boolean data(String condition) {
+		game.getServer().runCommand("setblock 0 100 0 air");
+		game.getServer().runCommand("execute " + condition + " run setblock 0 100 0 gold_block");
+		context.waitTicks(2);
+		return game.getServer().computeOnServer(s -> !s.overworld().getBlockState(new BlockPos(0, 100, 0)).isAir());
+	}
+
+	private static boolean holds(ItemStack stack, String id) {
+		return BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().equals(id);
+	}
+
 	private void check(String name, boolean ok) {
 		results.add((ok ? "PASS " : "FAIL ") + name);
 	}
@@ -120,8 +228,12 @@ public class SingleplayerTest implements FabricClientGameTest {
 	}
 
 	private void click(int slot) {
+		click(slot, 0);
+	}
+
+	private void click(int slot, int button) {
 		context.runOnClient(client -> client.gameMode.handleContainerInput(
-				client.player.containerMenu.containerId, slot, 0, ContainerInput.PICKUP, client.player));
+				client.player.containerMenu.containerId, slot, button, ContainerInput.PICKUP, client.player));
 		context.waitTicks(5);
 	}
 

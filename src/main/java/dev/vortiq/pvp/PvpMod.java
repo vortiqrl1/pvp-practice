@@ -61,8 +61,8 @@ public class PvpMod implements ModInitializer {
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
 			Game.reset();
 			Path root = server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
-			active = Files.exists(dataDir(server).resolve("built"))
-					|| root.getFileName() != null && root.getFileName().toString().equals(WORLD_NAME);
+			active = !Boolean.getBoolean("pvppractice.off") && (Files.exists(dataDir(server).resolve("built"))
+					|| root.getFileName() != null && root.getFileName().toString().equals(WORLD_NAME));
 			if (!active) return;
 			setup(server);
 			if (System.getenv("PVP_SELFTEST") != null) SelfTest.start();

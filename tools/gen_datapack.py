@@ -52,7 +52,7 @@ def obstacles(m, i):
     if m == 'axe': return four(5, 5, 7, 10, 2) if i == 0 else four(10, 11, 10, 11, 3)
     if m == 'pot' and i == 1: return [(12, 12, -3, 3, 1), (-12, -12, -3, 3, 1), (-3, 3, 12, 12, 1), (-3, 3, -12, -12, 1)]
     if m == 'bow' and i == 0:
-        return [(x, x, a, b, 2) for x in (7, -7) for a, b in ((-2, 2), (10, 12), (-12, -10), (20, 22), (-22, -20))]
+        return [(x, x, a, b, 2) for x in (7, -7) for a, b in ((3, 6), (-6, -3), (10, 12), (-12, -10), (20, 22), (-22, -20))]
     if m == 'bow':
         return [(s * x, s * x, t * a, t * b, 3) for s in (1, -1) for x in (4, 12, 20, 28)
                 for t in (1, -1) for a, b in ((3, 5), (12, 14), (21, 23))]
@@ -305,7 +305,9 @@ def main():
     fn('build/all', everything, True)
     game()
     (DP / 'pack.mcmeta').write_text(j({'pack': {'description': 'PvP Practice: lobby, arenas and a mod-free game',
-                                               'min_format': 129, 'max_format': 129}}))
+                                               'min_format': 129, 'max_format': 129},
+                                  # No vanilla advancements, so no pop-ups during fights.
+                                  'filter': {'block': [{'namespace': 'minecraft', 'path': 'advancement/.*'}]}}))
     tags = DP / 'data/minecraft/tags/function'
     tags.mkdir(parents=True)
     for name in ('load', 'tick'):

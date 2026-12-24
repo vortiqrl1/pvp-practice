@@ -45,6 +45,11 @@ public final class Arenas {
 			return map == 0 ? 18 : 24;
 		}
 
+		/** How far each fighter starts from the centre. */
+		public int spawnOffset() {
+			return mode == Mode.BOW ? 14 : 8;
+		}
+
 		public boolean contains(double x, double y, double z) {
 			return Math.abs(x - cx() - 0.5) <= radius() + 1 && Math.abs(z - cz() - 0.5) <= radius() + 1
 					&& y >= FLOOR - 4 && y <= FLOOR + HEIGHT;

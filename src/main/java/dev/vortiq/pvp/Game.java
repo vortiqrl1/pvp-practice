@@ -119,7 +119,7 @@ public final class Game {
 	private static void enter(ServerPlayer p, Arenas.Arena a, boolean secondSide) {
 		clearPlayer(p);
 		p.setGameMode(GameType.SURVIVAL);
-		double x = a.cx() + 0.5 + (secondSide ? 8 : -8);
+		double x = a.cx() + 0.5 + (secondSide ? a.spawnOffset() : -a.spawnOffset());
 		teleport(p, x, Arenas.FLOOR + 1, a.cz() + 0.5, secondSide ? 90 : -90);
 		Kits.Kit kit = profile(p).kit(a.mode());
 		for (int i = 0; i < 36; i++) p.getInventory().setItem(i, kit.items[i].copy());
@@ -206,7 +206,7 @@ public final class Game {
 			}
 			m.ticks++;
 			for (ServerPlayer p : second == null ? List.of(first) : List.of(first, second)) {
-				double sx = m.arena.cx() + 0.5 + (p == first ? -8 : 8), sz = m.arena.cz() + 0.5;
+				double sx = m.arena.cx() + 0.5 + (p == first ? -m.arena.spawnOffset() : m.arena.spawnOffset()), sz = m.arena.cz() + 0.5;
 				// Hold players at their start point during the countdown, and keep them in the arena.
 				if (!m.arena.contains(p.getX(), p.getY(), p.getZ()) || m.ticks < COUNTDOWN && p.distanceToSqr(sx, p.getY(), sz) > 1) {
 					teleport(p, sx, Arenas.FLOOR + 1, sz, p == first ? -90 : 90);
@@ -218,7 +218,7 @@ public final class Game {
 				if (m.ticks == 20) {
 					Arenas.clearEntities(server.overworld(), m.arena);
 					m.bot = Bot.spawn(server.overworld(), m.arena.mode(), m.difficulty,
-							new Vec3(m.arena.cx() + 8.5, Arenas.FLOOR + 1, m.arena.cz() + 0.5), 90);
+							new Vec3(m.arena.cx() + 0.5 + m.arena.spawnOffset(), Arenas.FLOOR + 1, m.arena.cz() + 0.5), 90);
 				}
 				if (m.live() && m.bot != null) {
 					if (!m.bot.entity.isAlive()) finish(server, m, m.first);
