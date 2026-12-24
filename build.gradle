@@ -32,3 +32,11 @@ tasks.register('printCp') {
 	def cp = sourceSets.client.compileClasspath
 	doLast { new File(rootDir, 'cp.txt').text = cp.asPath }
 }
+
+loom {
+	runs {
+		server {
+			runDir "run"
+		}
+	}
+}

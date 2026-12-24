@@ -18,6 +18,34 @@ jobs:
           chmod +x gradlew
           mkdir -p out
           ./gradlew build --no-daemon 2>&1 | tee out/build.log
+      - name: run a server with the mod and data pack, test, and generate the world
+        env: { PVP_SELFTEST: "1" }
+        run: |
+          set -o pipefail
+          mkdir -p "run/PVP PRACTICE WORLD/datapacks"
+          cp -r datapack/pvp_practice "run/PVP PRACTICE WORLD/datapacks/"
+          echo "eula=true" > run/eula.txt
+          cat > run/server.properties <<'EOF'
+          level-name=PVP PRACTICE WORLD
+          level-type=minecraft\:flat
+          generator-settings={"layers"\:[],"biome"\:"minecraft\:the_void"}
+          gamemode=adventure
+          difficulty=normal
+          online-mode=false
+          spawn-protection=0
+          generate-structures=false
+          EOF
+          timeout 900 ./gradlew runServer --no-daemon 2>&1 | tee out/server.log
+          cp run/selftest.txt out/
+          ! grep -q '^FAIL' out/selftest.txt
+          ! grep -E "Failed to load function|Couldn't load tag|Unknown or incomplete command|Incorrect argument|position is not loaded" out/server.log
+      - name: package
+        run: |
+          rm -f "run/PVP PRACTICE WORLD/session.lock"
+          rm -rf "run/PVP PRACTICE WORLD/pvppractice/players"
+          (cd run && zip -qr "../out/PVP PRACTICE WORLD.zip" "PVP PRACTICE WORLD")
+          (cd datapack/pvp_practice && zip -qr ../../out/pvp-practice-datapack.zip .)
+          git archive -o out/pvp-practice-source.zip HEAD
       - name: probe API
         if: always()
         run: |

@@ -40,3 +40,5 @@ replay_*.log
 *.jfr
 cp.txt
 out/
+run/
+__pycache__/
