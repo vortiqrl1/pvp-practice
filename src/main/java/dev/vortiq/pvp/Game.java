@@ -81,7 +81,6 @@ public final class Game {
 		p.getFoodData().setSaturation(5);
 		p.clearFire();
 		p.setDeltaMovement(Vec3.ZERO);
-		p.hurtMarked = true;
 		p.fallDistance = 0;
 	}
 
