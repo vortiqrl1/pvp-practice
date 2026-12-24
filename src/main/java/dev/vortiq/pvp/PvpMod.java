@@ -1,6 +1,5 @@
 package dev.vortiq.pvp;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -16,6 +15,8 @@ import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.MessageArgument;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -159,25 +160,29 @@ public class PvpMod implements ModInitializer {
 		}));
 		for (Mode m : Mode.values()) root.then(cmd(m.id(), p -> Menus.setup(p, m)));
 		var kit = cmd("kit", p -> Menus.editor(p, Game.profile(p).mode));
-		kit.then(Commands.literal("rename").then(Commands.argument("name", StringArgumentType.greedyString()).executes(ctx -> player(ctx.getSource(), p -> {
-			Profile pr = Game.profile(p);
-			String name = StringArgumentType.getString(ctx, "name");
-			pr.kit(pr.mode).name = name.substring(0, Math.min(24, name.length()));
-			Game.save(p);
-			p.sendSystemMessage(Util.text("Renamed your " + pr.mode.title + " kit."));
-		}))));
+		kit.then(Commands.literal("rename").then(Commands.argument("name", MessageArgument.message()).executes(ctx -> {
+			String name = MessageArgument.getMessage(ctx, "name").getString();
+			return player(ctx.getSource(), p -> {
+				Profile pr = Game.profile(p);
+				pr.kit(pr.mode).name = name.substring(0, Math.min(24, name.length()));
+				Game.save(p);
+				p.sendSystemMessage(Util.text("Renamed your " + pr.mode.title + " kit."));
+			});
+		})));
 		root.then(kit);
-		root.then(Commands.literal("duel").then(Commands.argument("player", StringArgumentType.word()).executes(ctx -> player(ctx.getSource(), p -> {
-			ServerPlayer other = p.level().getServer().getPlayerList().getPlayerByName(StringArgumentType.getString(ctx, "player"));
-			if (other == null || other == p) {
-				p.sendSystemMessage(Util.text("No such player online."));
-				return;
-			}
-			Game.challenges.put(other.getUUID(), p.getUUID());
-			Profile pr = Game.profile(p);
-			other.sendSystemMessage(Util.text(p.getScoreboardName() + " challenges you to " + pr.mode.title + ". Type /cpvp accept"));
-			p.sendSystemMessage(Util.text("Challenge sent."));
-		}))));
+		root.then(Commands.literal("duel").then(Commands.argument("player", EntityArgument.player()).executes(ctx -> {
+			ServerPlayer other = EntityArgument.getPlayer(ctx, "player");
+			return player(ctx.getSource(), p -> {
+				if (other == p) {
+					p.sendSystemMessage(Util.text("Pick another player."));
+					return;
+				}
+				Game.challenges.put(other.getUUID(), p.getUUID());
+				Profile pr = Game.profile(p);
+				other.sendSystemMessage(Util.text(p.getScoreboardName() + " challenges you to " + pr.mode.title + ". Type /cpvp accept"));
+				p.sendSystemMessage(Util.text("Challenge sent."));
+			});
+		})));
 		root.then(cmd("accept", p -> {
 			var id = Game.challenges.remove(p.getUUID());
 			ServerPlayer challenger = id == null ? null : p.level().getServer().getPlayerList().getPlayer(id);
