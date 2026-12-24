@@ -1,8 +1,8 @@
 # gradle
 
 .gradle/
-build/
-out/
+/build/
+/out/
 classes/
 
 # eclipse
@@ -30,7 +30,7 @@ bin/
 
 # fabric
 
-run/
+/run/
 
 # java
 
@@ -39,6 +39,6 @@ replay_*.log
 *.hprof
 *.jfr
 cp.txt
-out/
-run/
+/out/
+/run/
 __pycache__/

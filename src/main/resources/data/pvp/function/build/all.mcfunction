@@ -1,0 +1,11 @@
+function pvp:build/lobby
+function pvp:build/arena_crystal_0
+function pvp:build/arena_crystal_1
+function pvp:build/arena_sword_0
+function pvp:build/arena_sword_1
+function pvp:build/arena_axe_0
+function pvp:build/arena_axe_1
+function pvp:build/arena_pot_0
+function pvp:build/arena_pot_1
+function pvp:build/arena_bow_0
+function pvp:build/arena_bow_1
